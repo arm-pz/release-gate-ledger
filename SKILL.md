@@ -10,9 +10,10 @@ description: >-
   pre-ship-security-red-team and pre-ship-performance-audit to append their own rows — unapplied,
   because those are published skills. A pass in one lane never covers another. Not for a
   single-lane check, not for the default go/no-go (use release-gate-chair), not for
-  penetration testing of production, not for performing the deploy.
+  penetration testing of production, not for performing the deploy. Optional memory across runs
+  (.release-memory/) reports what was fixed since the last run and keeps time-boxed overrides.
 argument-hint: <production URL> [--app <isolated/local URL>] [--project <path>]
-version: 0.1.0
+version: 0.2.0
 ---
 
 # Release gate ledger
@@ -93,9 +94,52 @@ history, reuse `finding-id`s on reruns. Then offer the post-deploy re-check: one
 the live host in a new run directory. It can move `ready` to `HOLD`; it cannot move `HOLD` to
 `ready`, because it adds no coverage the pre-deploy pass lacked.
 
+## Memory across runs (optional)
+
+Run ledgers in `.release-gate/` are gitignored and vanish with the clone. To let the next run know
+what happened, keep a small committed folder, `.release-memory/`, in the audited repo:
+
+| File | Holds | Written by |
+|---|---|---|
+| `MEMORY.md` | deploy and test commands, URLs, high-risk paths | the agent, with facts the user confirmed |
+| `history.tsv` | per run: id, sha, date, posture, rules fired, open blocker ids | `gate_memory.mjs record` |
+| `overrides.tsv` | accepted findings, each bound to a fingerprint, an optional file hash and an expiry | `gate_memory.mjs accept` |
+
+No routes, evidence, secrets or response bodies are stored, so the folder is safe to commit.
+
+```
+node "<skill-dir>/scripts/gate_memory.mjs" init .release-memory          # once
+node "<skill-dir>/scripts/gate_memory.mjs" recall .release-memory         # before step 1
+node "<skill-dir>/scripts/gate_memory.mjs" apply .release-memory .release-gate/<run-id> --repo .   # before step 4
+node "<skill-dir>/scripts/gate_memory.mjs" recall .release-memory --run .release-gate/<run-id>
+node "<skill-dir>/scripts/gate_memory.mjs" record .release-memory .release-gate/<run-id> --sha <head>   # after step 4
+```
+
+Use run ids of the form `YYYY-MM-DDTHHMM`. `recall --run` reports each last-run blocker as fixed and
+verified, still open, or `NOT RE-REPORTED` (missing is not fixed), plus new blockers.
+
+**Overrides end.** `accept` needs the finding's id from a recorded run, a person, a reason and an
+expiry at most 30 days away; `--file <path>` also binds it to that file's contents. `apply` turns a
+still-valid override into an `accepted-risk` row whose `accepted_by` names the person and the end
+date, so the checker prints it on every run. It is void, and the finding counts as recorded, once
+the date passes, the file changes, or the lane reports the finding on a different route, severity,
+lane or boundary. Lanes never record `accepted-risk` themselves; `apply` flags any such row as
+`UNREMEMBERED` because it has no end.
+
+To run it as a standing Claude Code agent, copy `templates/launch-safely.agent.md` to
+`.claude/agents/launch-safely.md` in the audited repo and add this line to its `CLAUDE.md`:
+
+```
+For "can we ship?", use the launch-safely agent; it reads .release-memory/ first and updates it last.
+```
+
+Memory is an instruction the agent follows plus a script it calls, not a platform feature: check
+the `Last run:` line appears at the top of the second run's report, from a new session.
+
 ## Does not
 
 - Apply the upstream patches, deploy anything, or widen any lane's scope.
+- Accept a finding on the user's behalf, extend an expired override, or hand-edit memory files.
 - Merge scores or average severities; three lanes keep three verdicts.
 - Turn an unrun lane into a pass, red-team production, or reproduce a secret in the register.
 
@@ -106,6 +150,7 @@ this skill implements.
 
 ```
 node "<skill-dir>/tests/posture.mjs"
+node "<skill-dir>/tests/memory.mjs"
 node "<skill-dir>/scripts/gate_record.mjs" lane /tmp/x --lane exposure --verdict MAYBE
 ```
 
