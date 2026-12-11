@@ -49,6 +49,22 @@ was dry-run verified with `git apply --check` against its repo; regenerate them 
 Until they merge, this fork degrades honestly: the chair calls the recorder on each lane's behalf
 immediately after that lane reports. Same validation, one extra hop.
 
+## Memory across runs
+
+Optional. A committed `.release-memory/` folder in the audited repo lets the next run open with
+"Last run: HOLD, 3 open blockers" and then "1 fixed and verified, 2 still open, 0 new". It stores
+ids, postures and overrides only: no routes, evidence or secrets.
+
+Overrides are the dangerous part of any gate that remembers, so `scripts/gate_memory.mjs` decides
+them, not the agent. An override names a person, a reason and an expiry at most 30 days out; it is
+bound to the finding's route, severity, lane and boundary, and optionally to one file's contents.
+It still prints on every run as `ACCEPTED-RISK … until <date>`, and it is void the moment the date
+passes, the file changes or the finding changes. A gate that quietly learns to say yes is worse
+than no gate.
+
+`templates/launch-safely.agent.md` is a Claude Code agent that reads the memory first and records
+the run last; copy it to `.claude/agents/` in the audited repo. See SKILL.md for the commands.
+
 ## Layout
 
 | Path | What |
@@ -56,9 +72,12 @@ immediately after that lane reports. Same validation, one extra hop.
 | `SKILL.md` | profile, run lanes, record, compute, deliver |
 | `scripts/check_gate.mjs` | the posture rule as code |
 | `scripts/gate_record.mjs` | the validating ledger writer |
+| `scripts/gate_memory.mjs` | memory across runs: recall, record, accept, apply |
+| `templates/launch-safely.agent.md` | a Claude Code agent that uses the memory |
 | `references/ledger.md` | the shared two-file ledger contract |
 | `patches/*.patch` | the three upstream handoffs, unapplied |
-| `tests/posture.mjs` | 20 fixtures; 7 must come back `ready` |
+| `tests/posture.mjs` | 21 fixtures for the posture rule |
+| `tests/memory.mjs` | 22 checks over eight scripted runs: recall, fixes, overrides and their expiry |
 
 ## Posture rule
 
