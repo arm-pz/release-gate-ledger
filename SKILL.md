@@ -143,7 +143,7 @@ the `Last run:` line appears at the top of the second run's report, from a new s
 - Merge scores or average severities; three lanes keep three verdicts.
 - Turn an unrun lane into a pass, red-team production, or reproduce a secret in the register.
 
-If a `caffeinity-stack` skill is installed, read it before reporting Caffeinity work. Brew 3 · Espresso in `caffeinity-routing` is the sequence
+If a `caffeinity-stack` skill is installed, read it before reporting Caffeinity work. Workflow 3 · launch-safely in `workflow-router` is the sequence
 this skill implements.
 
 ## Verify before trusting
