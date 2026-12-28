@@ -1,7 +1,7 @@
 {
   "name": "release-gate-ledger",
-  "version": "0.1.0",
-  "description": "Runs the three pre-ship lanes and has each write its own rows into one ledger through a validating recorder, then computes one release posture (HOLD or ready) by script. Ships the three upstream patches, unapplied.",
+  "version": "0.2.0",
+  "description": "Runs the three pre-ship lanes and has each write its own rows into one ledger through a validating recorder, then computes one release posture (HOLD or ready) by script. Optional committed memory reports what changed since the last run and keeps expiring overrides. Ships the three upstream patches, unapplied.",
   "author": {
     "name": "Abdul Rahman P Z"
   },
